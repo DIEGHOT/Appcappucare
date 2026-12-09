@@ -288,6 +288,13 @@ apksigner verify --print-certs release/Cappucare-v2.0-release.apk
 | Room 2.6.1 (caché) · Coil · CameraX · ML Kit | JUnit 5 · Mockito |
 | JUnit 4 · MockK 1.13 · coroutines-test | |
 
+### Evidencia de firma y tests
+![APK firmado](docs/capturas/apk-release.png)
+![Certificado JKS](docs/capturas/certificado-jks.png)
+![Tests Productos](docs/capturas/test-productos.png)
+![Tests Movimientos](docs/capturas/test-movimientos.png)
+![Tests Usuarios](docs/capturas/test-usuarios.png)
+
 ## 👥 Trabajo en equipo
 
 El plan de tareas y el flujo de trabajo en GitHub y Trello están en [`docs/TRELLO_Y_GITHUB.md`](docs/TRELLO_Y_GITHUB.md). La correspondencia con la pauta de evaluación está en [`docs/CHECKLIST_PAUTA.md`](docs/CHECKLIST_PAUTA.md).
@@ -295,3 +302,4 @@ El plan de tareas y el flujo de trabajo en GitHub y Trello están en [`docs/TREL
 ---
 
 <p align="center"><b>Cappucare</b> · Benjamín Rojas · Diego Sanzana<br/>DESARROLLO DE APLICACIONES MÓVILES_004D · DSY1105</p>
+
