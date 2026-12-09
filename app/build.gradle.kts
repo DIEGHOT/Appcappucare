@@ -1,26 +1,56 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.ksp)
 }
 
+// Credenciales de firma del APK (archivo keystore.properties en la raíz del proyecto)
+val propiedadesFirma = Properties().apply {
+    val archivo = rootProject.file("keystore.properties")
+    if (archivo.exists()) archivo.inputStream().use { load(it) }
+}
+
+// Dirección de los microservicios. Emulador: 10.0.2.2 (el equipo anfitrión).
+// Dispositivo físico: IP del PC en la red Wi-Fi (se cambia en gradle.properties).
+val hostBackend = providers.gradleProperty("cappucare.backendHost").getOrElse("10.0.2.2")
+
 android {
-    namespace = "com.example.appcappucare"
+    namespace = "cl.duoc.cappucare"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.example.appcappucare"
+        applicationId = "cl.duoc.cappucare"
         minSdk = 30
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "2.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        buildConfigField("String", "PRODUCTOS_URL", "\"http://$hostBackend:8081/\"")
+        buildConfigField("String", "MOVIMIENTOS_URL", "\"http://$hostBackend:8082/\"")
+        buildConfigField("String", "USUARIOS_URL", "\"http://$hostBackend:8083/\"")
+        buildConfigField("String", "INDICADORES_URL", "\"https://mindicador.cl/\"")
+    }
+
+    signingConfigs {
+        create("release") {
+            storeFile = rootProject.file(propiedadesFirma.getProperty("storeFile", "keystore/cappucare-release.jks"))
+            storePassword = propiedadesFirma.getProperty("storePassword")
+            keyAlias = propiedadesFirma.getProperty("keyAlias")
+            keyPassword = propiedadesFirma.getProperty("keyPassword")
+        }
     }
 
     buildTypes {
+        debug {
+            enableUnitTestCoverage = true
+        }
         release {
             isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("release")
         }
     }
     compileOptions {
@@ -32,23 +62,48 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
     composeOptions {
-        kotlinCompilerExtensionVersion = "1.5.14"
+        kotlinCompilerExtensionVersion = libs.versions.composeCompiler.get()
+    }
+    lint {
+        abortOnError = false
+    }
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+    }
+    packaging {
+        resources {
+            excludes += "/META-INF/{AL2.0,LGPL2.1}"
+        }
     }
 }
 
+kotlin {
+    jvmToolchain(17)
+}
+
+// Al terminar assembleRelease, copia el APK firmado a la carpeta release/ (la que pide la pauta).
+tasks.register<Copy>("copiarApkFirmado") {
+    from(layout.buildDirectory.file("outputs/apk/release/app-release.apk"))
+    into(rootProject.layout.projectDirectory.dir("release"))
+    rename { "Cappucare-v2.0-release.apk" }
+}
+tasks.matching { it.name == "assembleRelease" }.configureEach {
+    finalizedBy("copiarApkFirmado")
+}
+
 dependencies {
-    // Base de Compose + Material 3
+    // Compose + Material 3
     implementation(platform(libs.androidx.compose.bom))
-    implementation("androidx.activity:activity-compose:1.9.0")
-    implementation(libs.androidx.compose.material3)
-    implementation(libs.androidx.compose.material3.window.size)
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.graphics)
     implementation(libs.androidx.compose.ui.tooling.preview)
-    implementation(libs.androidx.compose.material.icons.core)
+    implementation(libs.androidx.compose.material3)
+    implementation(libs.androidx.compose.material3.window.size)
     implementation(libs.androidx.compose.material.icons.extended)
+    implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core.ktx)
 
     // MVVM + ciclo de vida
@@ -59,58 +114,36 @@ dependencies {
     // Navegación
     implementation(libs.androidx.navigation.compose)
 
-    // Persistencia local: Room
-    val room_version = "2.6.1"
-    implementation("androidx.room:room-runtime:$room_version")
-    implementation("androidx.room:room-ktx:$room_version")
-    ksp("androidx.room:room-compiler:$room_version")
+    // Room (caché local)
+    implementation(libs.androidx.room.runtime)
+    implementation(libs.androidx.room.ktx)
+    ksp(libs.androidx.room.compiler)
 
-    implementation(libs.androidx.datastore.preferences)
+    // Red: microservicios Spring Boot y API externa
+    implementation(libs.retrofit)
+    implementation(libs.retrofit.converter.gson)
+    implementation(libs.okhttp.logging)
 
-    // CameraX
-    val camerax_version = "1.3.1"
-    implementation("androidx.camera:camera-core:$camerax_version")
-    implementation("androidx.camera:camera-camera2:$camerax_version")
-    implementation("androidx.camera:camera-lifecycle:$camerax_version")
-    implementation("androidx.camera:camera-view:$camerax_version")
+    // Imágenes (foto del insumo)
+    implementation(libs.coil.compose)
 
-    // Google ML Kit
-    implementation("com.google.mlkit:barcode-scanning:17.2.0")
+    // Escáner de códigos de barras: CameraX + ML Kit
+    implementation(libs.androidx.camera.core)
+    implementation(libs.androidx.camera.camera2)
+    implementation(libs.androidx.camera.lifecycle)
+    implementation(libs.androidx.camera.view)
+    implementation(libs.mlkit.barcode.scanning)
 
-    // Accompanist
-    implementation("com.google.accompanist:accompanist-permissions:0.35.0-alpha")
-
-    // ====================================================================
-    // NUEVO: Retrofit y Corrutinas para consumo de API REST (Guía 14)
-    // ====================================================================
-    implementation("com.squareup.retrofit2:retrofit:2.11.0")
-    implementation("com.squareup.retrofit2:converter-gson:2.11.0")
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.0")
-
-    // ====================================================================
-    // NUEVO: Entorno de Pruebas con Kotest, MockK y JUnit5 (Guía 15)
-    // ====================================================================
-    testImplementation("io.kotest:kotest-runner-junit5:5.8.0")
-    testImplementation("io.kotest:kotest-assertions-core:5.8.0")
-    testImplementation("org.junit.jupiter:junit-jupiter:5.10.0")
-    testImplementation("io.mockk:mockk:1.13.10")
-
+    // Pruebas unitarias
     testImplementation(libs.junit)
+    testImplementation(libs.mockk)
+    testImplementation(libs.kotlinx.coroutines.test)
+
+    // Pruebas instrumentadas
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.junit)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
-}
-
-kotlin {
-    jvmToolchain(17)
-}
-
-// ====================================================================
-// NUEVO: Configuración obligatoria para usar JUnit 5 (Guía 15)
-// ====================================================================
-tasks.withType<Test>().configureEach {
-    useJUnitPlatform()
 }

@@ -1,0 +1,8 @@
+target/
+data/
+*.iml
+.idea/
+
+# Maven descargado por iniciar-backend y registros de ejecución
+.maven/
+logs/

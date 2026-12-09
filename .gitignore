@@ -13,3 +13,7 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# Backend (Spring Boot)
+backend/**/target/
+backend/**/data/
