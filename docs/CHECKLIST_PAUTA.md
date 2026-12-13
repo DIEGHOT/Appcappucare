@@ -1,21 +1,43 @@
-# Checklist de la Evaluación Parcial 4
+# Checklist EFT DSY1105 (encargo 20 % + defensa 80 %)
 
-| Indicador | Qué se pide | Evidencia en el proyecto | Pendiente del equipo |
+Basado en los documentos oficiales: «EFT Encargo» y «EFT Presentación».
+
+## A. Encargo (20 %) — entrega grupal
+
+| Indicador | % | Evidencia en el proyecto | Estado |
 |---|---|---|---|
-| IE 3.1.1 (15 %) | App con todas sus pantallas, formularios y flujos sin errores | Login, inventario, formulario de insumo, movimiento, historial y mercado; navegación adaptable | Probar el recorrido completo en emulador y teléfono |
-| IE 3.1.2 (15 %) | Microservicios Spring Boot con base de datos y endpoints | `backend/productos-service`, `backend/movimientos-service` y `backend/usuarios-service` (H2, 6 + 3 + 4 endpoints) | Ejecutar `iniciar-backend.bat` y probar con el navegador |
-| IE 3.1.3 (15 %) | App integrada con los microservicios (CRUD) | Retrofit + repositorio: crear, leer, actualizar y eliminar insumos; registrar y consultar movimientos | Demostrar el CRUD en la defensa |
-| IE 3.1.4 (15 %) | API externa con Retrofit mostrada en la interfaz | Pestaña *Mercado* con mindicador.cl | Verificar que el servicio responda el día de la entrega |
-| IE 3.2.1 (15 %) | Pruebas unitarias ≥ 80 % de la lógica (JUnit, MockK) | `app/src/test/...` (ViewModels, repositorio, errores, mapeos, validaciones) | Ejecutar `createDebugUnitTestCoverageReport` y revisar el porcentaje |
-| IE 3.3.1 (10 %) | APK firmado con .jks y configuración | `keystore/`, `keystore.properties`, `signingConfigs` en `app/build.gradle.kts` | Ejecutar `assembleRelease`, copiar el APK a `release/` y subirlo |
-| IE 3.3.2 (15 %) | GitHub y Trello con actividad real y commits por integrante | Guía en `docs/TRELLO_Y_GITHUB.md` | Crear repositorio y tablero, repartir tareas y hacer commits ambos |
+| IE1.3.1 POO (clases, herencia, polimorfismo) | 10 | `model/Rol.kt` (enum con propiedades abstractas sobrescritas por rol), `AppError` (jerarquía sellada), `DataState` | Listo |
+| IE2.3.1 Modularidad + persistencia local | 10 | MVVM por paquetes; Room en `data/local` (`AppDatabase`, DAOs, entidades) | Listo |
+| IE2.3.2 GitHub y Trello | 10 | Commits distribuidos en GitHub (`DIEGHOT/Appcappucare`); tablero Trello público del Equipo 5 | Listo |
+| IE2.4.1 Dos recursos nativos | 15 | Cámara (CameraX + ML Kit, escáner), galería/foto del insumo y notificaciones locales | Listo |
+| IE3.1.1 App completa sin errores | 15 | Login, registro, recuperar contraseña, perfil, inventario, formulario, movimiento, historial, mercado | Listo |
+| IE3.1.2 Microservicios con BD | 20 | `usuarios` (8083), `productos` (8081), `movimientos` (8082), H2 | Listo |
+| IE3.1.3 API externa | 5 | mindicador.cl + respaldo open.er-api.com (Retrofit) | Listo |
+| IE3.2.1 Pruebas unitarias ≥ 80 % | 10 | `app/src/test/...` (JUnit + MockK: `model` 93 %, `viewmodel` 92 %, `repository` 84 %) | Listo |
+| IE3.3.1 APK firmado | 5 | `keystore/cappucare-release.jks`, `keystore.properties`, `release/Cappucare-v2.0-release.apk` | Listo |
 
-## Entregables
+### Entregables obligatorios
+- [x] GitHub **público**: código de app + microservicios, README completo, APK firmado y `.jks`
+- [x] README con: nombre, integrantes, funcionalidades, endpoints (propios y externos), cómo ejecutar, APK y ubicación del .jks, evidencia de commits por persona
+- [x] AVA paso 1: **un** integrante sube el proyecto comprimido en ZIP (app + microservicios)
+- [x] AVA paso 2: **cada** integrante completa el formulario individual (nombre completo, N.º de equipo = 5, nombre del proyecto = Cappucare)
+- [x] Video MP4 breve grupal con la presentación; **cada integrante relata una parte**
+- [x] Sin commits al repositorio después de la fecha límite
 
-- [ ] Repositorio GitHub público con acceso al docente
-- [ ] `README.md` (nombre, integrantes, funcionalidades, endpoints, pasos para ejecutar, captura del APK firmado y .jks)
-- [ ] Capturas en `docs/capturas/` (APK firmado, .jks, Trello)
-- [ ] Código de la app con commits de ambos integrantes
-- [ ] Código de los microservicios con commits de ambos integrantes
-- [ ] APK firmado en `release/` y llave `.jks`
-- [ ] Código subido a AVA (grupal) y enlace individual activado
+## B. Defensa individual (80 %) — 15 min máx., presencial
+
+| Tema | % | Qué mostrar |
+|---|---|---|
+| Excepciones (try-catch + mensaje en UI) | 4 | `llamarRed` en el repositorio, `AppError`, mensajes en pantalla |
+| Persistencia local en vivo | 5 | Room: insertar/actualizar/recuperar; DAO y entidades |
+| Arquitectura MVVM + herramientas | 5 | Carpetas, ViewModel/Repository/Screens/Model, GitHub y Trello |
+| Recursos nativos: explicación | 5 | Permisos CAMERA y POST_NOTIFICATIONS, flujo |
+| Recurso nativo en vivo | 5 | Escanear o tomar foto y mostrarla con bordes/redondeo |
+| Diseño visual y navegación | 5 | Material 3, colores, jerarquía, formularios validados |
+| Backend (entidades, controladores, rutas) | 7 | Los 3 microservicios y su consumo desde la app |
+| Nuevo formulario/componente con validaciones | 12 | Se pide **en vivo** |
+| Modificación en tiempo real (app + microservicio/BD) | 20 | Se pide **en vivo** |
+| Rol de las pruebas unitarias | 5 | Seguridad, estabilidad, confiabilidad |
+| Ejecutar una prueba unitaria en vivo | 15 | Qué se prueba, qué se mockea, qué se espera |
+| Explicar generación del APK firmado | 5 | .jks, `signingConfigs`, `assembleRelease` |
+| Participación en GitHub y Trello | 7 | Commits propios, tarjetas propias |

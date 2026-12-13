@@ -6,7 +6,7 @@
 
 ## 1. Nombre del proyecto
 
-**Cappucare** (`cl.duoc.cappucare`) · Evaluación Parcial 4 · Proyecto semestral
+**Cappucare** (`cl.duoc.cappucare`) · Evaluación Final Transversal (EFT) · DSY1105 · Equipo grupo 5
 
 ## 2. Integrantes
 
@@ -18,6 +18,8 @@
 | | |
 |---|---|
 | **Asignatura** | DESARROLLO DE APLICACIONES MÓVILES_004D (DSY1105) |
+| **Repositorio** | https://github.com/DIEGHOT/Appcappucare |
+| **Tablero Trello** | https://trello.com/b/6I96ISIN/equipo-5-cappucare |
 | **Caso** | Control inteligente y oportuno de existencias — Cappucare (venta de productos e insumos médicos) |
 
 ---
@@ -40,8 +42,11 @@ Cappucare vende productos e insumos médicos. La información de sus existencias
 
 ## 3. Funcionalidades
 
-- **Registro de cuenta:** desde el login, «¿No tienes cuenta? Regístrate» pide nombre, RUT (ficticio, solo se valida el formato), correo, usuario y contraseña con confirmación. La cuenta se crea con perfil **Administrador** y entra directo a la app. Usuario, correo y RUT no pueden repetirse (error 409).
-- **Inicio de sesión:** pantalla de login contra `usuarios-service` (contraseñas con BCrypt). El perfil de quien entra (Administrador, Bodeguero o Vendedor) aparece en la barra superior, parte como responsable en los movimientos y se puede cerrar sesión desde el ícono ⏻. La pantalla de login indica si el servidor está encendido.
+- **Registro de cuenta:** desde el login, «¿No tienes cuenta? Regístrate» pide nombre, RUT (ficticio, solo se valida el formato), correo, usuario y contraseña con confirmación. Se elige el perfil (rol) de la cuenta —por defecto Administrador— y se entra directo a la app. Usuario, correo y RUT no pueden repetirse (error 409).
+- **Inicio de sesión:** pantalla de login contra `usuarios-service` (contraseñas con BCrypt). El perfil de quien entra (Administrador, Bodeguero, Vendedor o Auditor) aparece en la barra superior, define qué puede hacer en la app (ver «Roles y privilegios») y se puede cerrar sesión desde el ícono ⏻. La pantalla de login indica si el servidor está encendido.
+- **Recuperar contraseña:** «¿Olvidaste tu contraseña?» pide el correo, entrega un código de 6 dígitos (simulado en pantalla porque el prototipo no envía correos; vence en 10 minutos y se usa una sola vez) y permite elegir una contraseña nueva.
+- **Mi perfil:** el ícono de persona de la barra superior abre la modificación de perfil: nombre, correo y cambio opcional de contraseña (pide la actual). El usuario y el rol se muestran pero no se editan.
+- **Roles y privilegios diferenciados:** 4 perfiles con permisos distintos, aplicados en la interfaz.
 - **Inventario:** listado en tarjetas, búsqueda por nombre/código/categoría, filtro de stock crítico, banner de alertas, sincronización manual, crear, editar y eliminar insumos.
 - **Formulario de insumo:** código (escaneable), nombre, descripción, categoría, stock actual, nivel mínimo, unidad de medida, ubicación en bodega y foto (cámara o galería). El **estado** del producto (Disponible / Stock bajo / Agotado) se calcula según sus existencias.
 - **Movimientos:** ingreso por recepción, salida por venta y salida por merma, con perfil responsable (Bodeguero, Vendedor, Administrador) y fecha automática.
@@ -78,6 +83,30 @@ Cappucare vende productos e insumos médicos. La información de sus existencias
 - **Consistencia:** `movimientos-service` primero ajusta el stock en `productos-service` (que rechaza el movimiento con `409` si dejaría el stock negativo) y luego guarda el movimiento; si el guardado falla, revierte el ajuste.
 - **Historial inmutable:** los movimientos no se editan ni se borran (trazabilidad); solo se crean y se consultan.
 
+### Roles y privilegios
+
+| Rol | Insumos | Movimientos que puede registrar | Historial y Mercado |
+|---|---|---|---|
+| **Administrador** | Crear, editar y eliminar | Ingresos, ventas y mermas | Sí |
+| **Bodeguero** | Crear y editar (no eliminar) | Ingresos y mermas | Sí |
+| **Vendedor** | Solo consultar | Ventas | Sí |
+| **Auditor** | Solo consultar | Ninguno (la pestaña muestra «Sin permiso») | Sí |
+
+Los permisos están en la clase `Rol` (`model/Rol.kt`): cada rol sobrescribe las propiedades abstractas `puedeEditarInsumos`, `puedeEliminarInsumos` y `tiposPermitidos` (**polimorfismo**). Un perfil desconocido recibe el rol de menor privilegio (Auditor). Esto es control en la interfaz del prototipo; en producción el servidor también debería validar el rol en cada endpoint.
+
+### Almacenamiento local y externo
+
+| | Dónde | Qué guarda | Por qué |
+|---|---|---|---|
+| **Local** | Room (SQLite del teléfono) | Copia de insumos y movimientos | Mostrar datos al instante y sin conexión |
+| **Externo** | H2 de cada microservicio | Insumos, movimientos y usuarios (fuente de verdad) | Datos compartidos entre dispositivos y reglas de negocio centralizadas |
+
+### Programación orientada a objetos
+
+- **Herencia:** `AppError` es una clase sellada de la que heredan `StockInsuficiente`, `Conflicto`, `SinConexion`, etc.; en el backend, las excepciones propias heredan de `RuntimeException`.
+- **Polimorfismo:** cada valor de `Rol` sobrescribe sus permisos; `PasswordEncoder` (interfaz) se usa con la implementación `BCryptPasswordEncoder`.
+- **Manejo de excepciones:** los errores de red se traducen a `AppError` y los microservicios los convierten en JSON con `GlobalExceptionHandler`.
+
 ### Estructura del repositorio
 
 ```
@@ -108,12 +137,15 @@ Appcappucare-master/
 | Método | Ruta | Descripción | Respuestas |
 |---|---|---|---|
 | GET | `/api/auth/estado` | Indica que el servicio está encendido | 200 |
-| POST | `/api/auth/registro` | Crea una cuenta con perfil Administrador (`nombre, rut, correo, usuario, clave`) y deja la sesión iniciada | 201 · 400 · 409 |
+| POST | `/api/auth/registro` | Crea una cuenta (`nombre, rut, correo, usuario, clave, perfil`; el perfil es opcional y por defecto Administrador) y deja la sesión iniciada | 201 · 400 · 409 |
 | POST | `/api/auth/login` | Inicia sesión (`{"usuario":"ventas","clave":"ventas123"}`) y entrega perfil + token | 200 · 400 · 401 |
+| POST | `/api/auth/recuperar` | Entrega un código de 6 dígitos para el correo indicado (simula el envío) | 200 · 400 · 404 |
+| POST | `/api/auth/restablecer` | Cambia la contraseña con el código (`correo, codigo, nuevaClave`) | 204 · 400 |
+| PUT | `/api/auth/perfil` | Modifica nombre y correo (y contraseña si se envía `claveActual` + `claveNueva`) del dueño del token | 200 · 400 · 401 · 409 |
 | GET | `/api/auth/validar` | Valida el token (`Authorization: Bearer <token>`) | 200 · 401 |
 | POST | `/api/auth/logout` | Cierra la sesión (invalida el token) | 204 |
 
-Usuarios de prueba (ficticios): `admin / admin123` (Administrador), `bodega / bodega123` (Bodeguero), `ventas / ventas123` (Vendedor). Las contraseñas se guardan con BCrypt.
+Usuarios de prueba (ficticios): `admin / admin123` (Administrador), `bodega / bodega123` (Bodeguero), `ventas / ventas123` (Vendedor), `auditor / auditor123` (Auditor). Las contraseñas se guardan con BCrypt.
 
 ### 4.1 Microservicio `productos-service` — `http://<host>:8081`
 
@@ -168,6 +200,12 @@ Ejemplo de cuerpo (POST/PUT):
 |---|---|---|
 | GET | `https://mindicador.cl/api` | Valor actual de la **UF**, el **dólar observado** y el **euro**; se muestran en la pestaña *Mercado* |
 
+Si mindicador.cl no responde, la app usa automáticamente una **API de respaldo** (también pública y sin clave) para el dólar y el euro:
+
+| Método | URL | Uso |
+|---|---|---|
+| GET | `https://open.er-api.com/v6/latest/USD` | Tipos de cambio con base en dólares; la app calcula dólar y euro en pesos chilenos |
+
 Es una API pública y gratuita (sin clave). Se consume con Retrofit y no interfiere con los datos locales ni con los microservicios: si falla, solo la pestaña *Mercado* muestra el error.
 
 ---
@@ -215,7 +253,7 @@ Con teléfono físico, permitir los puertos 8081, 8082 y 8083 en el firewall del
 4. Iniciar sesión (por ejemplo `admin / admin123`).
 
 ### Flujo de prueba sugerido
-0. **Login:** entrar con `ventas / ventas123`; probar también una contraseña incorrecta.
+0. **Login y roles:** entrar con `ventas / ventas123` (solo puede vender, no ve «Nuevo insumo») y con `auditor / auditor123` (solo lectura); probar una contraseña incorrecta, «Olvidaste tu contraseña» y «Mi perfil».
 1. **Inventario:** deberían aparecer los 8 insumos del catálogo; algunos en rojo (stock crítico).
 2. **Nuevo insumo:** crear uno con foto, y verificarlo en <http://localhost:8081/api/productos>.
 3. **Movimiento:** vender más unidades de las disponibles → la app muestra el rechazo; luego vender una cantidad válida hasta llegar al mínimo → aparece la **notificación**.
@@ -297,7 +335,7 @@ apksigner verify --print-certs release/Cappucare-v2.0-release.apk
 
 ## 👥 Trabajo en equipo
 
-El plan de tareas y el flujo de trabajo en GitHub y Trello están en [`docs/TRELLO_Y_GITHUB.md`](docs/TRELLO_Y_GITHUB.md). La correspondencia con la pauta de evaluación está en [`docs/CHECKLIST_PAUTA.md`](docs/CHECKLIST_PAUTA.md).
+El plan de tareas y el flujo de trabajo en GitHub y Trello están en [`docs/TRELLO_Y_GITHUB.md`](docs/TRELLO_Y_GITHUB.md). Cada integrante hace commits con su propia identidad de Git (ver `git shortlog -sn`). La correspondencia con las pautas de evaluación (encargo y defensa) está en [`docs/CHECKLIST_PAUTA.md`](docs/CHECKLIST_PAUTA.md).
 
 ---
 
