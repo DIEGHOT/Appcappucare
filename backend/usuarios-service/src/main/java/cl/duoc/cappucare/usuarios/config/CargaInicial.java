@@ -21,14 +21,16 @@ public class CargaInicial {
     @Bean
     CommandLineRunner cargarUsuarios(UsuarioRepository repositorio, PasswordEncoder codificador) {
         return args -> {
-            if (repositorio.count() > 0) {
-                return;
-            }
-            repositorio.saveAll(List.of(
+            // Se agregan solo los que faltan: así una base ya creada también recibe al Auditor.
+            List<Usuario> iniciales = List.of(
                     usuario("admin", "Administrador Cappucare", "Administrador", "11111111-1", "admin@cappucare.cl", "admin123", codificador),
                     usuario("bodega", "Bodeguero Cappucare", "Bodeguero", "22222222-2", "bodega@cappucare.cl", "bodega123", codificador),
-                    usuario("ventas", "Vendedor Cappucare", "Vendedor", "33333333-3", "ventas@cappucare.cl", "ventas123", codificador)
-            ));
+                    usuario("ventas", "Vendedor Cappucare", "Vendedor", "33333333-3", "ventas@cappucare.cl", "ventas123", codificador),
+                    usuario("auditor", "Auditor Cappucare", "Auditor", "44444444-4", "auditor@cappucare.cl", "auditor123", codificador)
+            );
+            iniciales.stream()
+                    .filter(u -> !repositorio.existsByUsuario(u.getUsuario()))
+                    .forEach(repositorio::save);
         };
     }
 

@@ -17,7 +17,8 @@ class AppContainer(contexto: Context) {
         movimientoDao = baseDeDatos.movimientoDao(),
         productosApi = ApiFactory.productos(),
         movimientosApi = ApiFactory.movimientos(),
-        indicadoresApi = ApiFactory.indicadores()
+        indicadoresApi = ApiFactory.indicadores(),
+        tiposCambioApi = ApiFactory.tiposCambio()
     )
     val authRepository: AuthRepository = AuthRepository(ApiFactory.usuarios())
     val notificador: StockNotifier = StockNotifier(contexto.applicationContext)

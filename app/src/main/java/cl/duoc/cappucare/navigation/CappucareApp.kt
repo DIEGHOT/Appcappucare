@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.PowerSettingsNew
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -49,6 +50,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import cl.duoc.cappucare.model.Sesion
 import cl.duoc.cappucare.ui.screens.LoginScreen
+import cl.duoc.cappucare.ui.screens.RecuperarScreen
 import cl.duoc.cappucare.ui.screens.RegistroScreen
 import cl.duoc.cappucare.ui.utils.TipoPantalla
 import cl.duoc.cappucare.ui.utils.tipoPantalla
@@ -66,19 +68,23 @@ fun CappucareApp(
     loginViewModel: LoginViewModel = viewModel(factory = AppViewModelProvider.Factory)
 ) {
     val sesion by loginViewModel.sesion.collectAsStateWithLifecycle()
-    var registrando by rememberSaveable { mutableStateOf(false) }
-    // Al abrirse una sesión (por login o por registro) la próxima vez que se cierre se vuelve al login
+    // Pantalla de acceso mostrada sin sesión: "login", "registro" o "recuperar"
+    var pantallaAcceso by rememberSaveable { mutableStateOf("login") }
+    // Al abrirse una sesión, la próxima vez que se cierre se vuelve al login
     LaunchedEffect(sesion) {
-        if (sesion != null) registrando = false
+        if (sesion != null) pantallaAcceso = "login"
     }
-    Crossfade(targetState = sesion, label = "sesion") { actual ->
-        if (actual == null) {
-            if (registrando) {
-                RegistroScreen(windowSizeClass = windowSizeClass, onVolver = { registrando = false })
-            } else {
-                LoginScreen(
+    // El fundido depende solo de si hay sesión: así editar el perfil no reinicia la navegación
+    Crossfade(targetState = sesion != null, label = "sesion") { haySesion ->
+        val actual = sesion
+        if (!haySesion || actual == null) {
+            when (pantallaAcceso) {
+                "registro" -> RegistroScreen(windowSizeClass = windowSizeClass, onVolver = { pantallaAcceso = "login" })
+                "recuperar" -> RecuperarScreen(windowSizeClass = windowSizeClass, onVolver = { pantallaAcceso = "login" })
+                else -> LoginScreen(
                     windowSizeClass = windowSizeClass,
-                    onRegistrar = { registrando = true },
+                    onRegistrar = { pantallaAcceso = "registro" },
+                    onRecuperar = { pantallaAcceso = "recuperar" },
                     viewModel = loginViewModel
                 )
             }
@@ -113,6 +119,7 @@ private fun ContenidoAutenticado(
     val esPrincipal = itemActual != null
     val titulo = when {
         itemActual != null -> itemActual.titulo
+        destino?.route == Screen.Perfil.route -> "Mi perfil"
         destino?.route?.startsWith("producto_form") == true ->
             if (entrada?.arguments?.getString(Screen.ProductoForm.ARG_CODIGO) == null) "Nuevo insumo" else "Editar insumo"
         else -> "Cappucare"
@@ -221,6 +228,11 @@ private fun MarcoPrincipal(
                         style = MaterialTheme.typography.labelLarge,
                         modifier = Modifier.padding(end = 4.dp)
                     )
+                    IconButton(onClick = {
+                        navController.navigate(Screen.Perfil.route) { launchSingleTop = true }
+                    }) {
+                        Icon(Icons.Filled.AccountCircle, contentDescription = "Mi perfil")
+                    }
                     IconButton(onClick = onCerrarSesion) {
                         Icon(Icons.Filled.PowerSettingsNew, contentDescription = "Cerrar sesión")
                     }
@@ -255,7 +267,7 @@ private fun MarcoPrincipal(
         AppNavHost(
             navController = navController,
             windowSizeClass = windowSizeClass,
-            perfilSesion = sesion.perfil,
+            rol = sesion.rol,
             modifier = Modifier.padding(padding)
         )
     }

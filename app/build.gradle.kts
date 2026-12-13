@@ -33,6 +33,7 @@ android {
         buildConfigField("String", "MOVIMIENTOS_URL", "\"http://$hostBackend:8082/\"")
         buildConfigField("String", "USUARIOS_URL", "\"http://$hostBackend:8083/\"")
         buildConfigField("String", "INDICADORES_URL", "\"https://mindicador.cl/\"")
+        buildConfigField("String", "TIPOS_CAMBIO_URL", "\"https://open.er-api.com/\"")
     }
 
     signingConfigs {

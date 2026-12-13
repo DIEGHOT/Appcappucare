@@ -30,13 +30,14 @@ data class RegistroUiState(
     val usuario: String = "",
     val clave: String = "",
     val confirmacion: String = "",
+    val perfil: String = "Administrador",
     val errores: RegistroErrores = RegistroErrores(),
     val errorGeneral: String? = null,
     val cargando: Boolean = false
 )
 
 private val FORMATO_RUT = Regex("""^\d{1,2}\.?\d{3}\.?\d{3}-[\dkK]$""")
-private val FORMATO_CORREO = Regex("""^[^@\s]+@[^@\s]+\.[^@\s]+$""")
+internal val FORMATO_CORREO = Regex("""^[^@\s]+@[^@\s]+\.[^@\s]+$""")
 private val FORMATO_USUARIO = Regex("""^[a-zA-Z0-9_]{3,30}$""")
 
 /** Validación del formulario de registro (sin tocar la red). El RUT es ficticio: solo se revisa su formato. */
@@ -86,6 +87,7 @@ class RegistroViewModel(private val repository: AuthRepository) : ViewModel() {
     fun onCorreoChange(v: String) = _state.update { it.copy(correo = v, errores = it.errores.copy(correo = null), errorGeneral = null) }
     fun onUsuarioChange(v: String) = _state.update { it.copy(usuario = v, errores = it.errores.copy(usuario = null), errorGeneral = null) }
     fun onClaveChange(v: String) = _state.update { it.copy(clave = v, errores = it.errores.copy(clave = null, confirmacion = null), errorGeneral = null) }
+    fun onPerfilChange(v: String) = _state.update { it.copy(perfil = v, errorGeneral = null) }
     fun onConfirmacionChange(v: String) = _state.update { it.copy(confirmacion = v, errores = it.errores.copy(confirmacion = null), errorGeneral = null) }
 
     fun registrar() {
@@ -100,7 +102,7 @@ class RegistroViewModel(private val repository: AuthRepository) : ViewModel() {
 
         viewModelScope.launch {
             _state.update { it.copy(cargando = true, errorGeneral = null) }
-            repository.registrar(RegistroRequestDto(s.nombre, s.rut, s.correo, s.usuario, s.clave))
+            repository.registrar(RegistroRequestDto(s.nombre, s.rut, s.correo, s.usuario, s.clave, s.perfil))
                 .onSuccess {
                     // La sesión queda abierta y la navegación pasa sola a la app.
                     _state.value = RegistroUiState()

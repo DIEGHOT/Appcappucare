@@ -52,7 +52,7 @@ class IndicadoresViewModelTest {
         val estado = crearViewModel().estado.value
 
         assertTrue(estado is DataState.Error)
-        assertTrue((estado as DataState.Error).mensaje.contains("No se pudo conectar"))
+        assertTrue((estado as DataState.Error).mensaje.contains("No se pudo consultar"))
     }
 
     @Test

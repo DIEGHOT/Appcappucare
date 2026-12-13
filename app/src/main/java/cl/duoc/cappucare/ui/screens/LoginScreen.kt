@@ -62,6 +62,7 @@ import cl.duoc.cappucare.viewmodel.LoginViewModel
 fun LoginScreen(
     windowSizeClass: WindowSizeClass,
     onRegistrar: () -> Unit,
+    onRecuperar: () -> Unit,
     viewModel: LoginViewModel = viewModel(factory = AppViewModelProvider.Factory)
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -72,7 +73,8 @@ fun LoginScreen(
         onClave = viewModel::onClaveChange,
         onIngresar = viewModel::iniciarSesion,
         onReintentarServidor = viewModel::verificarServidor,
-        onRegistrar = onRegistrar
+        onRegistrar = onRegistrar,
+        onRecuperar = onRecuperar
     )
 }
 
@@ -85,7 +87,8 @@ fun LoginContent(
     onClave: (String) -> Unit,
     onIngresar: () -> Unit,
     onReintentarServidor: () -> Unit,
-    onRegistrar: () -> Unit
+    onRegistrar: () -> Unit,
+    onRecuperar: () -> Unit
 ) {
     var verClave by remember { mutableStateOf(false) }
 
@@ -172,6 +175,10 @@ fun LoginContent(
                 cargando = state.cargando
             )
 
+            TextButton(onClick = onRecuperar, enabled = !state.cargando) {
+                Text("¿Olvidaste tu contraseña?")
+            }
+
             TextButton(onClick = onRegistrar, enabled = !state.cargando) {
                 Text("¿No tienes cuenta? Regístrate")
             }
@@ -220,6 +227,7 @@ private fun CredencialesDePrueba() {
             Text("admin / admin123 · Administrador", style = MaterialTheme.typography.bodySmall)
             Text("bodega / bodega123 · Bodeguero", style = MaterialTheme.typography.bodySmall)
             Text("ventas / ventas123 · Vendedor", style = MaterialTheme.typography.bodySmall)
+            Text("auditor / auditor123 · Auditor (solo lectura)", style = MaterialTheme.typography.bodySmall)
         }
     }
 }

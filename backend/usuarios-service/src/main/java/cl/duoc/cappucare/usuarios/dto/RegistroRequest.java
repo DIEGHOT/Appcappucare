@@ -26,6 +26,9 @@ public record RegistroRequest(
 
         @NotBlank(message = "La contraseña es obligatoria")
         @Size(min = 6, max = 60, message = "La contraseña debe tener entre 6 y 60 caracteres")
-        String clave
+        String clave,
+
+        /** Opcional: Administrador, Bodeguero, Vendedor o Auditor. Si falta, se crea como Administrador. */
+        String perfil
 ) {
 }

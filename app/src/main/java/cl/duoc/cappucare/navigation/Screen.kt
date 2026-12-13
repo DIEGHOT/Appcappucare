@@ -13,6 +13,7 @@ sealed class Screen(val route: String) {
     data object Movimiento : Screen("movimiento")
     data object Historial : Screen("historial")
     data object Mercado : Screen("mercado")
+    data object Perfil : Screen("perfil")
 
     data object ProductoForm : Screen("producto_form?codigo={codigo}") {
         const val ARG_CODIGO = "codigo"

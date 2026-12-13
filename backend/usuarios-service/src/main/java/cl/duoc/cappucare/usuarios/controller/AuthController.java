@@ -1,14 +1,19 @@
 package cl.duoc.cappucare.usuarios.controller;
 
+import cl.duoc.cappucare.usuarios.dto.ActualizarPerfilRequest;
 import cl.duoc.cappucare.usuarios.dto.EstadoResponse;
 import cl.duoc.cappucare.usuarios.dto.LoginRequest;
 import cl.duoc.cappucare.usuarios.dto.LoginResponse;
+import cl.duoc.cappucare.usuarios.dto.RecuperarRequest;
+import cl.duoc.cappucare.usuarios.dto.RecuperarResponse;
 import cl.duoc.cappucare.usuarios.dto.RegistroRequest;
+import cl.duoc.cappucare.usuarios.dto.RestablecerRequest;
 import cl.duoc.cappucare.usuarios.service.AuthService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -42,6 +47,23 @@ public class AuthController {
     @ResponseStatus(HttpStatus.CREATED)
     public LoginResponse registro(@Valid @RequestBody RegistroRequest datos) {
         return servicio.registrar(datos);
+    }
+
+    @PostMapping("/recuperar")
+    public RecuperarResponse recuperar(@Valid @RequestBody RecuperarRequest datos) {
+        return servicio.solicitarRecuperacion(datos);
+    }
+
+    @PostMapping("/restablecer")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void restablecer(@Valid @RequestBody RestablecerRequest datos) {
+        servicio.restablecer(datos);
+    }
+
+    @PutMapping("/perfil")
+    public LoginResponse actualizarPerfil(@RequestHeader(value = "Authorization", required = false) String autorizacion,
+                                          @Valid @RequestBody ActualizarPerfilRequest datos) {
+        return servicio.actualizarPerfil(extraerToken(autorizacion), datos);
     }
 
     @GetMapping("/validar")

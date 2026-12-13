@@ -29,6 +29,12 @@ object AppViewModelProvider {
         initializer {
             RegistroViewModel(contenedor().authRepository)
         }
+        initializer {
+            RecuperarViewModel(contenedor().authRepository)
+        }
+        initializer {
+            PerfilViewModel(contenedor().authRepository)
+        }
     }
 
     private fun CreationExtras.contenedor(): AppContainer {

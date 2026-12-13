@@ -15,17 +15,20 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
+import cl.duoc.cappucare.model.Rol
+import cl.duoc.cappucare.ui.components.EstadoVacio
 import cl.duoc.cappucare.ui.screens.HistorialScreen
 import cl.duoc.cappucare.ui.screens.InventarioScreen
 import cl.duoc.cappucare.ui.screens.MercadoScreen
 import cl.duoc.cappucare.ui.screens.MovimientoScreen
+import cl.duoc.cappucare.ui.screens.PerfilScreen
 import cl.duoc.cappucare.ui.screens.ProductoFormScreen
 
 @Composable
 fun AppNavHost(
     navController: NavHostController,
     windowSizeClass: WindowSizeClass,
-    perfilSesion: String,
+    rol: Rol,
     modifier: Modifier = Modifier
 ) {
     NavHost(
@@ -41,13 +44,32 @@ fun AppNavHost(
         composable(Screen.Inventario.route) {
             InventarioScreen(
                 windowSizeClass = windowSizeClass,
-                onNuevo = { navController.navigate(Screen.ProductoForm.crearRuta()) },
-                onEditar = { codigo -> navController.navigate(Screen.ProductoForm.crearRuta(codigo)) }
+                onNuevo = { if (rol.puedeEditarInsumos) navController.navigate(Screen.ProductoForm.crearRuta()) },
+                onEditar = { codigo ->
+                    if (rol.puedeEditarInsumos) navController.navigate(Screen.ProductoForm.crearRuta(codigo))
+                },
+                puedeEditar = rol.puedeEditarInsumos,
+                puedeEliminar = rol.puedeEliminarInsumos
             )
         }
 
         composable(Screen.Movimiento.route) {
-            MovimientoScreen(windowSizeClass = windowSizeClass, perfilInicial = perfilSesion)
+            if (rol.puedeRegistrarMovimientos) {
+                MovimientoScreen(
+                    windowSizeClass = windowSizeClass,
+                    perfilInicial = rol.etiqueta,
+                    tiposPermitidos = rol.tiposPermitidos
+                )
+            } else {
+                EstadoVacio(
+                    titulo = "Sin permiso",
+                    descripcion = "El perfil ${rol.etiqueta} es de solo lectura y no puede registrar movimientos."
+                )
+            }
+        }
+
+        composable(Screen.Perfil.route) {
+            PerfilScreen(windowSizeClass = windowSizeClass)
         }
 
         composable(Screen.Historial.route) {

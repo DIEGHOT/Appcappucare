@@ -5,12 +5,14 @@ import cl.duoc.cappucare.data.local.ProductoDao
 import cl.duoc.cappucare.data.remote.IndicadoresApi
 import cl.duoc.cappucare.data.remote.MovimientosApi
 import cl.duoc.cappucare.data.remote.ProductosApi
+import cl.duoc.cappucare.data.remote.TiposCambioApi
 import cl.duoc.cappucare.model.AppError
 import cl.duoc.cappucare.model.Indicador
 import cl.duoc.cappucare.model.Movimiento
 import cl.duoc.cappucare.model.Producto
 import cl.duoc.cappucare.model.toDto
 import cl.duoc.cappucare.model.toEntity
+import cl.duoc.cappucare.model.toIndicadores
 import cl.duoc.cappucare.model.toModel
 import cl.duoc.cappucare.model.toRequestDto
 import com.google.gson.JsonParser
@@ -29,7 +31,8 @@ class CappucareRepository(
     private val movimientoDao: MovimientoDao,
     private val productosApi: ProductosApi,
     private val movimientosApi: MovimientosApi,
-    private val indicadoresApi: IndicadoresApi
+    private val indicadoresApi: IndicadoresApi,
+    private val tiposCambioApi: TiposCambioApi? = null
 ) {
 
     val productos: Flow<List<Producto>> =
@@ -79,9 +82,23 @@ class CappucareRepository(
             actualizado.toModel()
         }
 
-    /** Consulta la API externa de indicadores económicos. */
-    suspend fun obtenerIndicadores(): Result<List<Indicador>> = llamarRed {
-        indicadoresApi.obtener().toModel()
+    /**
+     * Consulta la API externa de indicadores económicos (mindicador.cl). Si esta no responde,
+     * usa una API de respaldo para el dólar y el euro, así la pestaña Mercado no queda vacía.
+     */
+    suspend fun obtenerIndicadores(): Result<List<Indicador>> {
+        val principal = llamarRed { indicadoresApi.obtener().toModel() }
+        if (principal.isSuccess) return principal
+
+        val api = tiposCambioApi
+        val respaldo = if (api != null) llamarRed { api.obtener().toIndicadores() } else null
+        if (respaldo != null && respaldo.getOrNull().orEmpty().isNotEmpty()) return respaldo
+
+        return if (principal.exceptionOrNull() is AppError.SinConexion) {
+            Result.failure(AppError.SinConexion(MENSAJE_SIN_INTERNET))
+        } else {
+            principal
+        }
     }
 
     private suspend inline fun <T> llamarRed(
@@ -113,7 +130,10 @@ internal fun Throwable.comoErrorDeRed(alConflicto: (String) -> AppError = { AppE
     }
 
 /** Lee el campo "mensaje" del cuerpo de error JSON que entregan los microservicios. */
-private fun HttpException.mensajeDelServidor(): String? {
+internal fun HttpException.mensajeDelServidor(): String? {
     val cuerpo = response()?.errorBody()?.string().orEmpty()
     return runCatching { JsonParser.parseString(cuerpo).asJsonObject.get("mensaje").asString }.getOrNull()
 }
+
+private const val MENSAJE_SIN_INTERNET =
+    "No se pudo consultar la API de indicadores. Revisa que el dispositivo tenga internet e inténtalo de nuevo"

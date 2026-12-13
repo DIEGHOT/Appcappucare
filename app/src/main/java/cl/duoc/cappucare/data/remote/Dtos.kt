@@ -65,7 +65,8 @@ data class LoginResponseDto(
     val usuario: String,
     val nombre: String,
     val perfil: String,
-    val token: String
+    val token: String,
+    val correo: String? = null
 )
 
 /** Respuesta de GET /api/auth/estado: confirma que el servidor está encendido. */
@@ -74,11 +75,43 @@ data class EstadoDto(
     val estado: String
 )
 
-/** Datos para crear una cuenta en usuarios-service (el servidor la crea con perfil Administrador). */
+/** Datos para crear una cuenta en usuarios-service (si no se indica perfil, el servidor la crea como Administrador). */
 data class RegistroRequestDto(
     val nombre: String,
     val rut: String,
     val correo: String,
     val usuario: String,
-    val clave: String
+    val clave: String,
+    val perfil: String? = "Administrador"
+)
+
+/** Datos editables del perfil; claveActual y claveNueva solo se envían si se cambia la contraseña. */
+data class ActualizarPerfilRequestDto(
+    val nombre: String,
+    val correo: String,
+    val claveActual: String? = null,
+    val claveNueva: String? = null
+)
+
+/** Paso 1 de recuperar contraseña: el correo de la cuenta. */
+data class RecuperarRequestDto(val correo: String)
+
+/** Respuesta simulada: el servidor no envía correos, devuelve el código para poder probar el flujo. */
+data class RecuperarResponseDto(
+    val mensaje: String,
+    val codigoSimulado: String
+)
+
+/** Paso 2: correo + código recibido + nueva contraseña. */
+data class RestablecerRequestDto(
+    val correo: String,
+    val codigo: String,
+    val nuevaClave: String
+)
+
+/** Respuesta de https://open.er-api.com/v6/latest/USD (API de respaldo para dólar y euro). */
+data class TiposCambioDto(
+    val result: String?,
+    @SerializedName("time_last_update_unix") val actualizadoUnix: Long?,
+    val rates: Map<String, Double>?
 )

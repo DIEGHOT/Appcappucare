@@ -64,6 +64,8 @@ fun InventarioScreen(
     windowSizeClass: WindowSizeClass,
     onNuevo: () -> Unit,
     onEditar: (String) -> Unit,
+    puedeEditar: Boolean = true,
+    puedeEliminar: Boolean = true,
     viewModel: InventarioViewModel = viewModel(factory = AppViewModelProvider.Factory)
 ) {
     val contexto = LocalContext.current
@@ -88,7 +90,9 @@ fun InventarioScreen(
             onSincronizar = viewModel::sincronizar,
             onNuevo = onNuevo,
             onEditar = onEditar,
-            onEliminar = { porEliminar = it }
+            onEliminar = { porEliminar = it },
+            puedeEditar = puedeEditar,
+            puedeEliminar = puedeEliminar
         )
         SnackbarHost(
             hostState = snackbar,
@@ -129,7 +133,9 @@ fun InventarioContent(
     onNuevo: () -> Unit,
     onEditar: (String) -> Unit,
     onEliminar: (Producto) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    puedeEditar: Boolean = true,
+    puedeEliminar: Boolean = true
 ) {
     val vista = when {
         state.cargando -> VistaInventario.CARGANDO
@@ -221,20 +227,24 @@ fun InventarioContent(
                             ProductoCard(
                                 producto = producto,
                                 onEditar = { onEditar(producto.codigo) },
-                                onEliminar = { onEliminar(producto) }
+                                onEliminar = { onEliminar(producto) },
+                                puedeEditar = puedeEditar,
+                                puedeEliminar = puedeEliminar
                             )
                         }
                     }
                 }
             }
         }
-        ExtendedFloatingActionButton(
-            onClick = onNuevo,
-            icon = { Icon(Icons.Filled.Add, contentDescription = null) },
-            text = { Text("Nuevo insumo") },
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(16.dp)
-        )
+        if (puedeEditar) {
+            ExtendedFloatingActionButton(
+                onClick = onNuevo,
+                icon = { Icon(Icons.Filled.Add, contentDescription = null) },
+                text = { Text("Nuevo insumo") },
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(16.dp)
+            )
+        }
     }
 }

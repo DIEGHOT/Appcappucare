@@ -7,6 +7,7 @@ import cl.duoc.cappucare.data.remote.IndicadoresDto
 import cl.duoc.cappucare.data.remote.MovimientoDto
 import cl.duoc.cappucare.data.remote.MovimientoRequestDto
 import cl.duoc.cappucare.data.remote.ProductoDto
+import cl.duoc.cappucare.data.remote.TiposCambioDto
 
 /* ---------- Room <-> modelo ---------- */
 fun ProductoEntity.toModel() = Producto(
@@ -69,3 +70,20 @@ fun IndicadorDto.toModel() = Indicador(codigo, nombre, unidadMedida, fecha, valo
 
 /** Selecciona los indicadores que le interesan al negocio: UF, dólar y euro. */
 fun IndicadoresDto.toModel(): List<Indicador> = listOfNotNull(uf, dolar, euro).map { it.toModel() }
+
+/** Convierte la API de respaldo a indicadores (dólar y euro en pesos chilenos; no entrega la UF). */
+fun TiposCambioDto.toIndicadores(): List<Indicador> {
+    val tasas = rates ?: return emptyList()
+    val pesosPorDolar = tasas["CLP"] ?: return emptyList()
+    val fecha = actualizadoUnix
+        ?.let { java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
+            .apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }
+            .format(java.util.Date(it * 1000)) }
+        .orEmpty()
+    val euro = tasas["EUR"]?.takeIf { it > 0 }
+        ?.let { Indicador("euro", "Euro (API de respaldo)", "Pesos", fecha, pesosPorDolar / it) }
+    return listOfNotNull(
+        Indicador("dolar", "Dólar (API de respaldo)", "Pesos", fecha, pesosPorDolar),
+        euro
+    )
+}

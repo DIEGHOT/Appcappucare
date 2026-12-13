@@ -35,4 +35,6 @@ object ApiFactory {
     fun movimientos(): MovimientosApi = retrofit(BuildConfig.MOVIMIENTOS_URL).create(MovimientosApi::class.java)
 
     fun indicadores(): IndicadoresApi = retrofit(BuildConfig.INDICADORES_URL).create(IndicadoresApi::class.java)
+
+    fun tiposCambio(): TiposCambioApi = retrofit(BuildConfig.TIPOS_CAMBIO_URL).create(TiposCambioApi::class.java)
 }

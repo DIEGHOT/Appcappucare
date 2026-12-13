@@ -33,7 +33,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import cl.duoc.cappucare.model.Rol
 import cl.duoc.cappucare.ui.components.BotonAnimado
+import cl.duoc.cappucare.ui.components.CappucareDropdown
 import cl.duoc.cappucare.ui.components.CappucareTextField
 import cl.duoc.cappucare.ui.utils.anchoMaximoFormulario
 import cl.duoc.cappucare.ui.utils.tipoPantalla
@@ -58,6 +60,7 @@ fun RegistroScreen(
         onUsuario = viewModel::onUsuarioChange,
         onClave = viewModel::onClaveChange,
         onConfirmacion = viewModel::onConfirmacionChange,
+        onPerfil = viewModel::onPerfilChange,
         onRegistrar = viewModel::registrar,
         onVolver = {
             viewModel.reiniciar()
@@ -77,6 +80,7 @@ fun RegistroContent(
     onUsuario: (String) -> Unit,
     onClave: (String) -> Unit,
     onConfirmacion: (String) -> Unit,
+    onPerfil: (String) -> Unit,
     onRegistrar: () -> Unit,
     onVolver: () -> Unit
 ) {
@@ -101,7 +105,7 @@ fun RegistroContent(
                 color = MaterialTheme.colorScheme.primary
             )
             Text(
-                "Completa tus datos (puedes usar datos inventados). La cuenta se crea con perfil Administrador.",
+                "Completa tus datos (puedes usar datos inventados) y elige el perfil de la cuenta.",
                 style = MaterialTheme.typography.bodyMedium,
                 textAlign = TextAlign.Center
             )
@@ -138,6 +142,20 @@ fun RegistroContent(
                 imeAction = ImeAction.Done,
                 visualTransformation = PasswordVisualTransformation(),
                 error = state.errores.confirmacion, enabled = !state.cargando
+            )
+
+            CappucareDropdown(
+                textoSeleccionado = state.perfil,
+                opciones = Rol.values().toList(),
+                etiqueta = { it.etiqueta },
+                onSeleccion = { onPerfil(it.etiqueta) },
+                label = "Perfil (rol)",
+                leadingIcon = Icons.Filled.Person
+            )
+            Text(
+                Rol.desde(state.perfil).descripcion,
+                style = MaterialTheme.typography.bodySmall,
+                textAlign = TextAlign.Center
             )
 
             state.errorGeneral?.let { mensaje ->

@@ -50,7 +50,9 @@ fun ProductoCard(
     producto: Producto,
     onEditar: () -> Unit,
     onEliminar: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    puedeEditar: Boolean = true,
+    puedeEliminar: Boolean = true
 ) {
     val critico = producto.stockCritico
     val transicion = rememberInfiniteTransition(label = "pulso")
@@ -67,7 +69,7 @@ fun ProductoCard(
     )
 
     Card(
-        onClick = onEditar,
+        onClick = { if (puedeEditar) onEditar() },
         modifier = modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
             containerColor = if (critico) MaterialTheme.colorScheme.errorContainer
@@ -141,8 +143,12 @@ fun ProductoCard(
                 )
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(0.dp)) {
-                IconButton(onClick = onEditar) { Icon(Icons.Filled.Edit, contentDescription = "Editar ${producto.nombre}") }
-                IconButton(onClick = onEliminar) { Icon(Icons.Filled.Delete, contentDescription = "Eliminar ${producto.nombre}") }
+                if (puedeEditar) {
+                    IconButton(onClick = onEditar) { Icon(Icons.Filled.Edit, contentDescription = "Editar ${producto.nombre}") }
+                }
+                if (puedeEliminar) {
+                    IconButton(onClick = onEliminar) { Icon(Icons.Filled.Delete, contentDescription = "Eliminar ${producto.nombre}") }
+                }
             }
         }
     }

@@ -66,6 +66,7 @@ import kotlinx.coroutines.delay
 fun MovimientoScreen(
     windowSizeClass: WindowSizeClass,
     perfilInicial: String = "",
+    tiposPermitidos: List<TipoMovimiento> = TipoMovimiento.values().toList(),
     viewModel: MovimientoViewModel = viewModel(factory = AppViewModelProvider.Factory)
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -74,6 +75,11 @@ fun MovimientoScreen(
     // El responsable del movimiento parte siendo el perfil de quien inició sesión (se puede cambiar)
     LaunchedEffect(perfilInicial) {
         if (perfilInicial.isNotBlank() && state.perfil.isBlank()) viewModel.onPerfilChange(perfilInicial)
+    }
+
+    // Cada rol solo puede registrar ciertos tipos: se ajusta el tipo si el actual no está permitido
+    LaunchedEffect(tiposPermitidos) {
+        if (tiposPermitidos.isNotEmpty() && state.tipo !in tiposPermitidos) viewModel.onTipoChange(tiposPermitidos.first())
     }
 
     // La confirmación se cierra sola (o al tocar) tras mostrar la animación
@@ -94,7 +100,8 @@ fun MovimientoScreen(
             onCantidad = viewModel::onCantidadChange,
             onMotivo = viewModel::onMotivoChange,
             onPerfil = viewModel::onPerfilChange,
-            onGuardar = viewModel::guardar
+            onGuardar = viewModel::guardar,
+            tiposPermitidos = tiposPermitidos
         )
         ConfirmacionOverlay(
             visible = state.resultado != null,
@@ -117,7 +124,8 @@ fun MovimientoContent(
     onMotivo: (String) -> Unit,
     onPerfil: (String) -> Unit,
     onGuardar: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    tiposPermitidos: List<TipoMovimiento> = TipoMovimiento.values().toList()
 ) {
     val seleccionado = productos.firstOrNull { it.codigo == state.productoCodigo }
     val ahora = remember { System.currentTimeMillis() }
@@ -173,7 +181,7 @@ fun MovimientoContent(
 
             Text("Tipo de movimiento", style = MaterialTheme.typography.labelLarge)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TipoMovimiento.values().forEach { tipo ->
+                tiposPermitidos.forEach { tipo ->
                     FilterChip(
                         selected = state.tipo == tipo,
                         onClick = { onTipo(tipo) },
